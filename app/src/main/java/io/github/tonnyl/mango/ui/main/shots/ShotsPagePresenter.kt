@@ -71,6 +71,14 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
 
     override fun unsubscribe() {
         mCompositeDisposable.clear()
+        if (mIsRefreshing) {
+            mView.setLoadingIndicator(false)
+            mIsRefreshing = false
+        }
+        if (mIsLoadingMore) {
+            mView.setLoadingMoreIndicator(false)
+            mIsLoadingMore = false
+        }
     }
 
     override fun isLoading(): Boolean {
