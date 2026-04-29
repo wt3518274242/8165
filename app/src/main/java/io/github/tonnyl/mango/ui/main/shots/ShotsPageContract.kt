@@ -50,6 +50,10 @@ interface ShotsPageContract {
 
         fun setEmptyContentVisibility(visible: Boolean)
 
+        fun setErrorViewVisibility(visible: Boolean)
+
+        fun setLoadingMoreIndicator(loading: Boolean)
+
     }
 
     interface Presenter: BasePresenter {
@@ -57,6 +61,8 @@ interface ShotsPageContract {
         fun listShots()
 
         fun listMoreShots()
+
+        fun isLoading(): Boolean
 
     }
 

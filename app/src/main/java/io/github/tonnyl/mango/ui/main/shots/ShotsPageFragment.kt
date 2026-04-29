@@ -51,7 +51,6 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
 
     private lateinit var mPresenter: ShotsPageContract.Presenter
     private var mAdapter: ShotsAdapter? = null
-    private var mIsLoading = false
 
     private var _binding: FragmentSimpleListBinding? = null
     private val binding get() = _binding!!
@@ -71,12 +70,10 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        mPresenter.subscribe()
 
         initViews()
 
         binding.refreshLayout.setOnRefreshListener {
-            mIsLoading = true
             mPresenter.listShots()
         }
 
@@ -84,12 +81,17 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
             override fun onScrolled(recyclerView: RecyclerView?, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
                 val layoutManager = recyclerView?.layoutManager as LinearLayoutManager
-                if (dy > 0 && layoutManager.findLastVisibleItemPosition() == binding.recyclerView.adapter.itemCount - 1 && !mIsLoading) {
+                if (dy > 0 && layoutManager.findLastVisibleItemPosition() == binding.recyclerView.adapter.itemCount - 1 && !mPresenter.isLoading()) {
                     mPresenter.listMoreShots()
-                    mIsLoading = true
                 }
             }
         })
+
+        binding.retryButton.setOnClickListener {
+            mPresenter.listShots()
+        }
+
+        mPresenter.subscribe()
 
     }
 
@@ -142,8 +144,6 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
             binding.recyclerView.adapter = mAdapter
         }
 
-        mIsLoading = false
-
     }
 
     override fun showNetworkError() {
@@ -154,14 +154,19 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
         binding.emptyView.visibility = if (visible && (mAdapter == null)) View.VISIBLE else View.GONE
     }
 
+    override fun setErrorViewVisibility(visible: Boolean) {
+        binding.errorView.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    override fun setLoadingMoreIndicator(loading: Boolean) {
+    }
+
     override fun notifyDataAllRemoved(size: Int) {
         mAdapter?.notifyItemRangeRemoved(0, size)
-        mIsLoading = false
     }
 
     override fun notifyDataAdded(startPosition: Int, size: Int) {
         mAdapter?.notifyItemRangeInserted(startPosition, size)
-        mIsLoading = false
     }
 
 }
