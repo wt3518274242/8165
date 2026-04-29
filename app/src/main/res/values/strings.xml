@@ -26,6 +26,8 @@
     <!--Common-->
     <string name="empty_content">Oops…nothing here</string>
     <string name="network_error">Network error</string>
+    <string name="load_failed">Failed to load data</string>
+    <string name="retry">Retry</string>
     <string name="gif">GIF</string>
 
     <!--Get started-->
