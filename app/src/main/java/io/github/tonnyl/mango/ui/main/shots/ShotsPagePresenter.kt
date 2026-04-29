@@ -46,6 +46,9 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
 
     private val mShotsList = arrayListOf<Shot>()
 
+    private var mIsRefreshing = false
+    private var mIsLoadingMore = false
+
     init {
         mView.setPresenter(this)
         mCompositeDisposable = CompositeDisposable()
@@ -68,18 +71,36 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
 
     override fun unsubscribe() {
         mCompositeDisposable.clear()
+        if (mIsRefreshing) {
+            mView.setLoadingIndicator(false)
+            mIsRefreshing = false
+        }
+        if (mIsLoadingMore) {
+            mView.setLoadingMoreIndicator(false)
+            mIsLoadingMore = false
+        }
+    }
+
+    override fun isLoading(): Boolean {
+        return mIsRefreshing || mIsLoadingMore
     }
 
     /**
      * There are two conditions when this function is called: first loading and refreshing.
      */
     override fun listShots() {
+        if (isLoading()) {
+            return
+        }
+        mIsRefreshing = true
+        mView.setErrorViewVisibility(false)
         mView.setLoadingIndicator(true)
         if (mType == TYPE_FOLLOWING) {
             val disposable = ShotsRepository.listFollowingShots()
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe({ response ->
+                        mIsRefreshing = false
                         mView.setLoadingIndicator(false)
                         mNextPageUrl = PageLinks(response).next
 
@@ -99,8 +120,13 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
                             }
                         }
                     }, {
-                        mView.setEmptyContentVisibility(true)
+                        mIsRefreshing = false
                         mView.setLoadingIndicator(false)
+                        mView.setEmptyContentVisibility(true)
+                        mView.showNetworkError()
+                        if (mShotsList.isEmpty()) {
+                            mView.setErrorViewVisibility(true)
+                        }
                         it.printStackTrace()
                     })
             mCompositeDisposable.add(disposable)
@@ -109,6 +135,7 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe({ response ->
+                        mIsRefreshing = false
                         mView.setLoadingIndicator(false)
                         mNextPageUrl = PageLinks(response).next
 
@@ -128,8 +155,13 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
                             }
                         }
                     }, {
+                        mIsRefreshing = false
                         mView.setLoadingIndicator(false)
                         mView.setEmptyContentVisibility(true)
+                        mView.showNetworkError()
+                        if (mShotsList.isEmpty()) {
+                            mView.setErrorViewVisibility(true)
+                        }
                         it.printStackTrace()
                     })
             mCompositeDisposable.add(disposable)
@@ -137,11 +169,18 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
     }
 
     override fun listMoreShots() {
+        if (isLoading()) {
+            return
+        }
         mNextPageUrl?.let {
+            mIsLoadingMore = true
+            mView.setLoadingMoreIndicator(true)
             val disposable = ShotsRepository.listShotsOfNextPage(it)
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe({ response ->
+                        mIsLoadingMore = false
+                        mView.setLoadingMoreIndicator(false)
                         mNextPageUrl = PageLinks(response).next
 
                         response.body()?.let {
@@ -150,6 +189,8 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
                             mView.notifyDataAdded(size, it.size)
                         }
                     }, {
+                        mIsLoadingMore = false
+                        mView.setLoadingMoreIndicator(false)
                         mView.showNetworkError()
                         it.printStackTrace()
                     })
